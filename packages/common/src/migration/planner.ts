@@ -18,7 +18,9 @@ function planRule(rule: Rule, candidate: MigrationCandidate): PlannedOp {
   if (rule.from.kind === "variant" && rule.to.kind === "variableMode") {
     return planVariantToMode(rule, rule.from.property, candidate);
   }
-  // other branches added in subsequent tasks
+  if (rule.from.kind === "variant" && rule.to.kind === "instanceProperty") {
+    return planVariantToInstanceProperty(rule, rule.from.property, candidate);
+  }
   return mkOp(
     rule.id,
     "error",
@@ -75,6 +77,52 @@ function planVariantToMode(rule: Rule, property: string, candidate: MigrationCan
     kind: "setVariableMode",
     collectionId: rule.to.collectionId,
     modeId,
+  });
+}
+
+function planVariantToInstanceProperty(
+  rule: Rule,
+  property: string,
+  candidate: MigrationCandidate
+): PlannedOp {
+  if (rule.to.kind !== "instanceProperty") {
+    return mkOp(
+      rule.id,
+      "error",
+      { kind: "noop" },
+      "Internal: planVariantToInstanceProperty called with wrong shape."
+    );
+  }
+  const oldValue = candidate.variantValues[property];
+  if (oldValue == null) {
+    return mkOp(
+      rule.id,
+      "warning",
+      { kind: "noop" },
+      `Variant property "${property}" not present on this instance.`
+    );
+  }
+  if (!candidate.availableInstancePropertyNames.includes(rule.to.propertyName)) {
+    return mkOp(
+      rule.id,
+      "error",
+      { kind: "noop" },
+      `Instance property "${rule.to.propertyName}" not found on new component.`
+    );
+  }
+  const newValue = rule.to.valueMap[oldValue];
+  if (!newValue) {
+    return mkOp(
+      rule.id,
+      "warning",
+      { kind: "noop" },
+      `No mapping for variant value "${oldValue}" on property "${property}".`
+    );
+  }
+  return mkOp(rule.id, "ok", {
+    kind: "setInstanceProperty",
+    propertyName: rule.to.propertyName,
+    value: newValue,
   });
 }
 
