@@ -12,6 +12,18 @@ interface PerComponentRow {
   componentKey: string;
   instances: number;
   warnings: string[];
+  errors: string[];
+}
+
+function countApplicableOps(result: ScanResult, includeWarnings: boolean): number {
+  let count = 0;
+  for (const c of result.candidates) {
+    for (const op of c.plans.ops) {
+      if (op.apply.kind === "noop") continue;
+      if (op.severity === "ok" || (includeWarnings && op.severity === "warning")) count++;
+    }
+  }
+  return count;
 }
 
 export function DryRunReport({ result, onApply }: Props) {
@@ -25,10 +37,12 @@ export function DryRunReport({ result, onApply }: Props) {
         componentKey: c.candidate.componentKey,
         instances: 0,
         warnings: [],
+        errors: [],
       };
       row.instances++;
       for (const op of c.plans.ops) {
         if (op.severity === "warning" && op.message) row.warnings.push(op.message);
+        else if (op.severity === "error" && op.message) row.errors.push(op.message);
       }
       groups.set(c.candidate.componentKey, row);
     }
@@ -36,6 +50,7 @@ export function DryRunReport({ result, onApply }: Props) {
   }, [result]);
 
   const canApply = result.totals.error === 0 && (result.totals.warning === 0 || includeWarnings);
+  const applyCount = countApplicableOps(result, includeWarnings);
 
   return (
     <div className="flex flex-col gap-3">
@@ -70,10 +85,17 @@ export function DryRunReport({ result, onApply }: Props) {
               <strong>{row.componentName}</strong>
               <span>{row.instances} instances</span>
             </div>
+            {row.errors.length > 0 && (
+              <ul className="text-xs text-red-700 pl-3 mt-1 list-disc">
+                {row.errors.map((e) => (
+                  <li key={`err-${row.componentKey}-${e}`}>{e}</li>
+                ))}
+              </ul>
+            )}
             {row.warnings.length > 0 && (
               <ul className="text-xs text-amber-700 pl-3 mt-1 list-disc">
                 {row.warnings.map((w) => (
-                  <li key={`${row.componentKey}-${w}`}>{w}</li>
+                  <li key={`warn-${row.componentKey}-${w}`}>{w}</li>
                 ))}
               </ul>
             )}
@@ -91,7 +113,7 @@ export function DryRunReport({ result, onApply }: Props) {
           <Label htmlFor="include-warnings">Treat warnings as OK to apply</Label>
         </div>
         <Button disabled={!canApply} onClick={() => onApply({ includeWarnings })}>
-          Apply {result.totals.ok + (includeWarnings ? result.totals.warning : 0)} ops
+          Apply {applyCount} ops
         </Button>
       </div>
     </div>

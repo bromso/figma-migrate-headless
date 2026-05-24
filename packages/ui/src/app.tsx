@@ -13,13 +13,15 @@ function App() {
   const suggestedMode: ModeKey = selection.hasComponent ? "author" : "consumer";
   const [mode, setMode] = useState<ModeKey | null>(null);
 
+  const backToPicker = () => setMode(null);
+
   if (mode == null) {
     return <ModePicker onPick={setMode} suggestedMode={suggestedMode} />;
   }
   if (mode === "author") {
-    return <AuthorView selection={selection} />;
+    return <AuthorView selection={selection} onSwitchMode={backToPicker} />;
   }
-  return <ConsumerView />;
+  return <ConsumerView onSwitchMode={backToPicker} />;
 }
 
 export default App;

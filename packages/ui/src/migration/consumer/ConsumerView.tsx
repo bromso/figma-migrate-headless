@@ -1,10 +1,15 @@
 import type { CompiledPlan } from "@repo/common/migration";
 import type { ApplyResultDTO, ScanResult, ScopeInfo, ScopeKind } from "@repo/common/networkSides";
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "../../index";
 import { useRequest } from "../use-channel";
 import { ApplyResult } from "./ApplyResult";
 import { DryRunReport } from "./DryRunReport";
 import { ScopePicker } from "./ScopePicker";
+
+interface ConsumerViewProps {
+  onSwitchMode: () => void;
+}
 
 type Phase =
   | { kind: "pick" }
@@ -13,7 +18,7 @@ type Phase =
   | { kind: "applying" }
   | { kind: "done"; result: ApplyResultDTO };
 
-export function ConsumerView() {
+export function ConsumerView({ onSwitchMode }: ConsumerViewProps) {
   const getCounts = useRequest<"getCurrentScopeInfo", [ScopeKind], ScopeInfo>(
     "getCurrentScopeInfo"
   );
@@ -54,7 +59,12 @@ export function ConsumerView() {
 
   return (
     <div className="p-3 flex flex-col gap-3 h-full overflow-y-auto">
-      <strong className="text-sm">Consumer mode</strong>
+      <div className="flex items-center justify-between text-sm">
+        <Button variant="secondary" size="sm" onClick={onSwitchMode}>
+          ← Switch mode
+        </Button>
+        <strong>Consumer mode</strong>
+      </div>
       {phase.kind === "pick" && (
         <ScopePicker
           counts={counts}

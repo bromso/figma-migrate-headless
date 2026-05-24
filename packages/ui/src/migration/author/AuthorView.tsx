@@ -14,13 +14,14 @@ import { type SampleAddRule, SamplePicker } from "./SamplePicker";
 
 interface Props {
   selection: SelectedComponentInfo;
+  onSwitchMode: () => void;
 }
 
 function emptyDoc(componentKey: string, componentName: string): MappingDocument {
   return { schemaVersion: 1, componentKey, componentName, rules: [] };
 }
 
-export function AuthorView({ selection }: Props) {
+export function AuthorView({ selection, onSwitchMode }: Props) {
   const sample = useRequest<"sampleVariantInfoFromSelection", [], SampleVariantInfo>(
     "sampleVariantInfoFromSelection"
   );
@@ -114,8 +115,11 @@ export function AuthorView({ selection }: Props) {
 
   return (
     <div className="p-3 flex flex-col gap-3 overflow-y-auto h-full">
-      <div className="flex items-center justify-between text-sm">
-        <span>
+      <div className="flex items-center justify-between text-sm gap-2">
+        <Button variant="secondary" size="sm" onClick={onSwitchMode}>
+          ← Switch mode
+        </Button>
+        <span className="flex-1 text-right">
           <strong>Author mode</strong> · {selection.componentName}
         </span>
         {savedAt && (
