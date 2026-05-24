@@ -62,13 +62,22 @@ export interface MigrationCandidate {
   componentName: string;
   variantValues: Record<string, string>; // current/orphaned variant property values
   swapValues: Record<string, string>; // current/orphaned instance-swap property values (nodeId strings)
-  componentPropertyDefinitions: Record<string, { type: "VARIANT" | "INSTANCE_SWAP" | "TEXT" | "BOOLEAN"; defaultValue: string | boolean }>;
+  componentPropertyDefinitions: Record<
+    string,
+    {
+      type: "VARIANT" | "INSTANCE_SWAP" | "TEXT" | "BOOLEAN" | "SLOT";
+      defaultValue: string | boolean;
+    }
+  >;
   // Available slot names on the new component (the refactored main)
   availableSlotNames: string[];
   // Available instance prop names on the new component
   availableInstancePropertyNames: string[];
   // Variable collections currently published; keyed by ID
-  availableCollections: Record<string, { name: string; modeIds: string[]; modeNamesById: Record<string, string> }>;
+  availableCollections: Record<
+    string,
+    { name: string; modeIds: string[]; modeNamesById: Record<string, string> }
+  >;
 }
 
 // --- runtime: what the planner produces
