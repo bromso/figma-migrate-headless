@@ -26,3 +26,33 @@ describe("validateMappingDocument", () => {
     expect(result.errors).toEqual([]);
   });
 });
+
+describe("validateMappingDocument — required fields", () => {
+  it("errors on wrong schemaVersion", () => {
+    const doc = { ...VALID_DOC, schemaVersion: 2 as unknown as 1 };
+    const result = validateMappingDocument(doc);
+    expect(result.errors).toContainEqual({
+      path: "schemaVersion",
+      message: "Unsupported schemaVersion: 2 (expected 1).",
+    });
+  });
+
+  it("errors on empty componentKey", () => {
+    const doc: MappingDocument = { ...VALID_DOC, componentKey: "" };
+    const result = validateMappingDocument(doc);
+    expect(result.errors).toContainEqual({
+      path: "componentKey",
+      message: "componentKey is required.",
+    });
+  });
+
+  it("errors on duplicate rule ids", () => {
+    const dup = VALID_DOC.rules[0];
+    const doc: MappingDocument = { ...VALID_DOC, rules: [dup, dup] };
+    const result = validateMappingDocument(doc);
+    expect(result.errors).toContainEqual({
+      path: "rules[1].id",
+      message: "Duplicate rule id: size-to-mode.",
+    });
+  });
+});
