@@ -21,12 +21,51 @@ function planRule(rule: Rule, candidate: MigrationCandidate): PlannedOp {
   if (rule.from.kind === "variant" && rule.to.kind === "instanceProperty") {
     return planVariantToInstanceProperty(rule, rule.from.property, candidate);
   }
+  if (rule.from.kind === "instanceSwap" && rule.to.kind === "slot") {
+    return planSwapToSlot(rule, rule.from.property, candidate);
+  }
   return mkOp(
     rule.id,
     "error",
     { kind: "noop" },
     `Unsupported rule shape: ${rule.from.kind} -> ${rule.to.kind}.`
   );
+}
+
+function planSwapToSlot(rule: Rule, property: string, candidate: MigrationCandidate): PlannedOp {
+  if (rule.to.kind !== "slot") {
+    return mkOp(
+      rule.id,
+      "error",
+      { kind: "noop" },
+      "Internal: planSwapToSlot called with wrong shape."
+    );
+  }
+  if (!candidate.availableSlotNames.includes(rule.to.slotPropertyName)) {
+    return mkOp(
+      rule.id,
+      "error",
+      { kind: "noop" },
+      `Slot "${rule.to.slotPropertyName}" not found on new component.`
+    );
+  }
+  if (!rule.to.preserveSwapTarget) {
+    return mkOp(rule.id, "ok", { kind: "noop" });
+  }
+  const swap = candidate.swapValues[property];
+  if (!swap) {
+    return mkOp(
+      rule.id,
+      "warning",
+      { kind: "noop" },
+      `Instance has no swap value for "${property}"; nothing to preserve.`
+    );
+  }
+  return mkOp(rule.id, "ok", {
+    kind: "setSlot",
+    slotPropertyName: rule.to.slotPropertyName,
+    nodeId: swap,
+  });
 }
 
 function planVariantToMode(rule: Rule, property: string, candidate: MigrationCandidate): PlannedOp {
