@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./networkSides": "./src/networkSides.ts",
+    "./migration": "./src/migration/index.ts",
     "./*": "./src/*"
   },
   "scripts": {
