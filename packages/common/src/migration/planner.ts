@@ -24,6 +24,9 @@ function planRule(rule: Rule, candidate: MigrationCandidate): PlannedOp {
   if (rule.from.kind === "instanceSwap" && rule.to.kind === "slot") {
     return planSwapToSlot(rule, rule.from.property, candidate);
   }
+  if (rule.to.kind === "drop") {
+    return mkOp(rule.id, "ok", { kind: "noop" });
+  }
   return mkOp(
     rule.id,
     "error",
