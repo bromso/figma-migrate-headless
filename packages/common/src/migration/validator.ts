@@ -25,10 +25,26 @@ export function validateMappingDocument(doc: MappingDocument): ValidationResult 
 
   const seenIds = new Set<string>();
   doc.rules.forEach((rule, i) => {
+    const path = `rules[${i}]`;
     if (seenIds.has(rule.id)) {
-      errors.push({ path: `rules[${i}].id`, message: `Duplicate rule id: ${rule.id}.` });
+      errors.push({ path: `${path}.id`, message: `Duplicate rule id: ${rule.id}.` });
     }
     seenIds.add(rule.id);
+
+    if (rule.to.kind === "variableMode" || rule.to.kind === "instanceProperty") {
+      if (Object.keys(rule.to.valueMap).length === 0) {
+        errors.push({
+          path: `${path}.to.valueMap`,
+          message: "valueMap must contain at least one entry.",
+        });
+      }
+    }
+    if (rule.to.kind === "slot" && !rule.to.slotPropertyName) {
+      errors.push({
+        path: `${path}.to.slotPropertyName`,
+        message: "slotPropertyName is required for slot rules.",
+      });
+    }
   });
 
   return { errors };

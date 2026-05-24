@@ -56,3 +56,46 @@ describe("validateMappingDocument — required fields", () => {
     });
   });
 });
+
+describe("validateMappingDocument — per-rule structure", () => {
+  it("errors when valueMap is empty on a variableMode rule", () => {
+    const doc: MappingDocument = {
+      ...VALID_DOC,
+      rules: [
+        {
+          id: "r1",
+          from: { kind: "variant", property: "Size" },
+          to: {
+            kind: "variableMode",
+            collectionId: "col:1",
+            collectionName: "Size",
+            valueMap: {},
+          },
+        },
+      ],
+    };
+    const result = validateMappingDocument(doc);
+    expect(result.errors).toContainEqual({
+      path: "rules[0].to.valueMap",
+      message: "valueMap must contain at least one entry.",
+    });
+  });
+
+  it("errors when slot rule has empty slotPropertyName", () => {
+    const doc: MappingDocument = {
+      ...VALID_DOC,
+      rules: [
+        {
+          id: "r1",
+          from: { kind: "instanceSwap", property: "Icon" },
+          to: { kind: "slot", slotPropertyName: "", preserveSwapTarget: true },
+        },
+      ],
+    };
+    const result = validateMappingDocument(doc);
+    expect(result.errors).toContainEqual({
+      path: "rules[0].to.slotPropertyName",
+      message: "slotPropertyName is required for slot rules.",
+    });
+  });
+});
