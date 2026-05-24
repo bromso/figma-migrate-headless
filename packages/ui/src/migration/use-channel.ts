@@ -2,8 +2,6 @@ import { PLUGIN } from "@repo/common/networkSides";
 import { useCallback, useEffect, useState } from "react";
 import { UI_CHANNEL } from "../app.network";
 
-type PluginEvents = Parameters<typeof PLUGIN.listens>[0] extends never ? never : object;
-
 // Thin wrapper that gives a Promise-returning function bound to a plugin handler name.
 export function useRequest<TName extends string, TArgs extends unknown[], TResult>(
   name: TName

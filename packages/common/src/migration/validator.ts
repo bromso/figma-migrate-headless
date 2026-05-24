@@ -26,10 +26,20 @@ export function validateMappingDocument(doc: MappingDocument): ValidationResult 
   const seenIds = new Set<string>();
   doc.rules.forEach((rule, i) => {
     const path = `rules[${i}]`;
+    if (!rule.id) {
+      errors.push({ path: `${path}.id`, message: "Rule id is required." });
+    }
     if (seenIds.has(rule.id)) {
       errors.push({ path: `${path}.id`, message: `Duplicate rule id: ${rule.id}.` });
     }
     seenIds.add(rule.id);
+
+    if (!rule.from.property) {
+      errors.push({
+        path: `${path}.from.property`,
+        message: "from.property is required.",
+      });
+    }
 
     if (rule.to.kind === "variableMode" || rule.to.kind === "instanceProperty") {
       if (Object.keys(rule.to.valueMap).length === 0) {

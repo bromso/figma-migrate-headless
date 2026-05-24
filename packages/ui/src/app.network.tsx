@@ -15,12 +15,5 @@ export const UI_CHANNEL = UI.channelBuilder()
   })
   .startListening();
 
-// ---------- Message handlers
-
-UI_CHANNEL.registerMessageHandler("ping", () => {
-  return "pong";
-});
-
-UI_CHANNEL.registerMessageHandler("hello", (text: string) => {
-  console.log("Plugin side said", text);
-});
+// Push-event handlers (selectionChanged, scopeCountChanged) are registered
+// dynamically by components via use-channel.ts useSubscription().

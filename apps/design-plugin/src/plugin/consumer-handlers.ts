@@ -48,10 +48,11 @@ function pathFor(node: BaseNode): string {
   return parts.join(" / ");
 }
 
-async function buildCandidate(
+function buildCandidate(
   inst: InstanceNode,
-  main: ComponentNode
-): Promise<MigrationCandidate> {
+  main: ComponentNode,
+  availableCollections: MigrationCandidate["availableCollections"]
+): MigrationCandidate {
   const defs = main.componentPropertyDefinitions ?? {};
   const slotNames: string[] = [];
   const propNames: string[] = [];
@@ -66,15 +67,6 @@ async function buildCandidate(
   for (const [name, prop] of Object.entries(inst.componentProperties ?? {})) {
     if (prop.type === "VARIANT") variantValues[name] = String(prop.value);
     else if (prop.type === "INSTANCE_SWAP") swapValues[name] = String(prop.value);
-  }
-  const collections = await figma.variables.getLocalVariableCollectionsAsync();
-  const availableCollections: MigrationCandidate["availableCollections"] = {};
-  for (const c of collections) {
-    availableCollections[c.id] = {
-      name: c.name,
-      modeIds: c.modes.map((m) => m.modeId),
-      modeNamesById: Object.fromEntries(c.modes.map((m) => [m.modeId, m.name])),
-    };
   }
   return {
     instanceId: inst.id,
@@ -97,6 +89,17 @@ export async function scanScope(kind: ScopeKind): Promise<ScanResult> {
   const totals = { ok: 0, warning: 0, error: 0, instances: 0 };
   const seenInvalid = new Set<string>();
 
+  // Fetch collections once per scan, not once per instance.
+  const collections = await figma.variables.getLocalVariableCollectionsAsync();
+  const availableCollections: MigrationCandidate["availableCollections"] = {};
+  for (const c of collections) {
+    availableCollections[c.id] = {
+      name: c.name,
+      modeIds: c.modes.map((m) => m.modeId),
+      modeNamesById: Object.fromEntries(c.modes.map((m) => [m.modeId, m.name])),
+    };
+  }
+
   for (const inst of instances) {
     const main = await inst.getMainComponentAsync();
     if (!main) continue;
@@ -110,7 +113,7 @@ export async function scanScope(kind: ScopeKind): Promise<ScanResult> {
       }
       continue;
     }
-    const candidate = await buildCandidate(inst, main);
+    const candidate = buildCandidate(inst, main, availableCollections);
     const plans = planMigration(candidate, mapping);
     candidates.push({ candidate, mapping, plans });
     totals.ok += plans.counts.ok;
